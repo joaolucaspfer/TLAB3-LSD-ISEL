@@ -1,0 +1,143 @@
+\documentclass[a4paper,landscape]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage[margin=1.5cm]{geometry}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,fit,positioning}
+\pagestyle{empty}
+
+\tikzset{
+  bloco/.style={
+    draw,
+    rounded corners=2pt,
+    align=center,
+    minimum width=3.1cm,
+    minimum height=1.15cm,
+    inner sep=5pt
+  },
+  bloco pequeno/.style={
+    bloco,
+    minimum width=2.5cm,
+    minimum height=0.95cm
+  },
+  seta/.style={-{Stealth[length=2.2mm]},thick},
+  sinal/.style={font=\small,fill=white,inner sep=1.5pt},
+  contorno/.style={draw,dashed,rounded corners=3pt,inner sep=0.35cm}
+}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE Arquitetura do sistema de multiplicação}\\[2mm]
+  {\large Trabalho Laboratorial 3 -- LSD}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[x=1.5cm,y=1.3cm]
+  \node[bloco,minimum width=3.5cm] (entradas) at (0,0)
+    {Entradas da DE10-Lite\\
+     \texttt{SW[4:0]}: \(M\), \texttt{SW[9:5]}: \(m\)\\
+     \texttt{KEY[0]}: Start, \texttt{KEY[1]}: Reset\\
+     \texttt{MAX10\_CLK1\_50}: clock};
+
+  \node[bloco,minimum width=3.4cm] (ctrl) at (5,1.5)
+    {Controlador\\
+     FSM: IDLE, LOAD, CHECK, EXEC, DONE};
+  \node[bloco,minimum width=3.4cm] (dp) at (5,-1.5)
+    {Caminho de dados\\
+     contador, acumulador e registo de saída};
+  \node[contorno,fit=(ctrl)(dp),
+    label={[font=\bfseries]above:mult\_core}] (core) {};
+
+  \node[bloco,minimum width=4.2cm,minimum height=2.2cm] (display) at (11.8,0)
+    {Saídas\\
+     \texttt{LEDR[9:0]} = \texttt{mult[9:0]}\\
+     Conversor binário--decimal\\
+     \texttt{HEX3..HEX0} ativos com \texttt{show}};
+
+  \draw[seta] (entradas.north east) -- (ctrl.west);
+  \draw[seta] (entradas.south east) -- (dp.west);
+
+  \draw[seta] (ctrl.south) --
+    node[sinal,right,align=left]{load, acc, dec, capture} (dp.north);
+  \draw[seta] (dp.north east) --
+    node[sinal,right]{zero} (ctrl.south east);
+
+  \draw[seta] (dp.east) --
+    node[sinal,below]{mult[9:0]} (display.west);
+  \draw[seta] (ctrl.east) --
+    node[sinal,above]{show} (display.north west);
+\end{tikzpicture}
+\end{center}
+
+\vfill
+\noindent\textbf{Sequência resumida:}
+Start inicia a operação; o controlador carrega os operandos, repete a acumulação
+\(|m|\) vezes e sinaliza o resultado. Durante os estados de cálculo, \texttt{show}
+desativa os displays; em IDLE, o resultado fica visível.
+
+\newpage
+
+\begin{center}
+  {\LARGE Caminho de dados}\\[2mm]
+  {\large Operandos com sinal em complemento para dois, 5 bits}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[bloco pequeno] (min) at (0,2.4) {\(m[4:0]\)};
+  \node[bloco] (abs) at (3.4,2.4)
+    {Valor absoluto\\\(|m|\)};
+  \node[bloco,minimum height=1.4cm] (cnt) at (7.1,2.4)
+    {Contador \(N\)\\\texttt{load}: \(|m|\)\\\texttt{dec}: \(N-1\)};
+  \node[bloco pequeno] (zero) at (10.9,2.4)
+    {Detetor\\\(N=0\)};
+  \node[bloco] (control) at (15,2.4)
+    {Para o controlador\\sinal \texttt{zero}};
+
+  \node[bloco pequeno] (sign) at (3.4,0)
+    {Registo do sinal\\\texttt{load}: \(neg \leftarrow m[4]\)};
+
+  \node[bloco pequeno] (Min) at (0,-2.4) {\(M[4:0]\)};
+  \node[bloco,minimum height=1.4cm] (mreg) at (3.4,-2.4)
+    {Registo \(M\)\\\texttt{load}\\extensão de sinal};
+  \node[bloco] (term) at (7.1,-2.4)
+    {Termo\\\(M\) ou \(-M\)};
+  \node[bloco] (adder) at (10.9,-2.4)
+    {Somador\\\(P + termo\)};
+  \node[bloco,minimum height=1.4cm] (preg) at (14.7,-2.4)
+    {Acumulador \(P\)\\limpa: \texttt{load}\\atualiza: \texttt{acc}};
+  \node[bloco pequeno] (outreg) at (18.6,-2.4)
+    {Registo de saída\\\texttt{capture}};
+  \node[bloco pequeno] (multout) at (22,-2.4)
+    {\texttt{mult[9:0]}};
+
+  \draw[seta] (min.east) -- (abs.west);
+  \draw[seta] (min.south) -- ++(0,-0.35) -| 
+    node[sinal,pos=0.25,below]{bit de sinal \(m[4]\)} (sign.north);
+  \draw[seta] (abs.east) -- (cnt.west);
+  \draw[seta] (cnt.east) -- (zero.west);
+  \draw[seta] (zero.east) -- (control.west);
+
+  \draw[seta] (Min.east) -- (mreg.west);
+  \draw[seta] (mreg.east) -- (term.west);
+  \draw[seta] (sign.south) -- ++(0,-0.4) -| 
+    node[sinal,pos=0.25,below]{\texttt{neg}} (term.north);
+  \draw[seta] (term.east) -- (adder.west);
+  \draw[seta] (adder.east) -- (preg.west);
+  \draw[seta] (preg.east) -- (outreg.west);
+  \draw[seta] (outreg.east) -- (multout.west);
+
+  \draw[seta] (preg.north) -- ++(0,0.75) -| 
+    node[sinal,pos=0.25,above]{realimentação \(P\)} (adder.north);
+
+\end{tikzpicture}
+\end{center}
+
+\vfill
+\noindent\textbf{Nota:} \(M\) é estendido com o seu bit de sinal até 10 bits.
+O sinal do multiplicador escolhe entre somar \(M\) ou \(-M\); o contador determina
+quando terminar. O resultado só passa para a saída quando \texttt{capture} está ativo.
+
+\end{document}

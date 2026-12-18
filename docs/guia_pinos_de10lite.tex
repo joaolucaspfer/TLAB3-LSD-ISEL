@@ -1,0 +1,126 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage[margin=1.25cm]{geometry}
+\usepackage{longtable}
+\usepackage{array}
+\pagestyle{empty}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE Guia rápido de pinos -- DE10-Lite}\\[2mm]
+  {\large TLAB3: multiplicador de operandos com sinal}
+\end{center}
+
+\noindent
+Os interruptores são introduzidos como números de 5 bits em complemento para
+dois. O bit mais significativo vale \(-16\); os outros bits valem \(8,4,2,1\).
+Nos botões KEY, carregar corresponde a nível lógico baixo.
+
+\small
+\begin{longtable}{|>{\ttfamily}l|l|l|p{8.0cm}|}
+\hline
+\textnormal{\textbf{Sinal VHDL}} &
+\textbf{Etiqueta na placa} &
+\textbf{Pino físico} &
+\textbf{Significado} \\
+\hline
+\endfirsthead
+\hline
+\textnormal{\textbf{Sinal VHDL}} &
+\textbf{Etiqueta na placa} &
+\textbf{Pino físico} &
+\textbf{Significado} \\
+\hline
+\endhead
+MAX10\_CLK1\_50 & Clock & P11 & Clock de 50 MHz da placa. Não é um interruptor. \\
+\hline
+KEY[0] & KEY0 & B8 & Start, ativo ao carregar. Internamente, \texttt{start = not KEY[0]}. \\
+\hline
+KEY[1] & KEY1 & A7 & Reset, ativo ao carregar. Internamente, \texttt{rst = not KEY[1]}. \\
+\hline
+SW[4] & SW4 & A12 & Bit de sinal de \(M\), peso \(-16\). \\
+\hline
+SW[3] & SW3 & C12 & Bit 3 de \(M\), peso \(8\). \\
+\hline
+SW[2] & SW2 & D12 & Bit 2 de \(M\), peso \(4\). \\
+\hline
+SW[1] & SW1 & C11 & Bit 1 de \(M\), peso \(2\). \\
+\hline
+SW[0] & SW0 & C10 & Bit 0 de \(M\), peso \(1\). \\
+\hline
+SW[9] & SW9 & F15 & Bit de sinal de \(m\), peso \(-16\). \\
+\hline
+SW[8] & SW8 & B14 & Bit 3 de \(m\), peso \(8\). \\
+\hline
+SW[7] & SW7 & A14 & Bit 2 de \(m\), peso \(4\). \\
+\hline
+SW[6] & SW6 & A13 & Bit 1 de \(m\), peso \(2\). \\
+\hline
+SW[5] & SW5 & B12 & Bit 0 de \(m\), peso \(1\). \\
+\hline
+LEDR[9] & LEDR9 & B11 & Bit de sinal do resultado \texttt{mult[9:0]}. \\
+\hline
+LEDR[8] & LEDR8 & A11 & Bit 8 do resultado, peso \(256\). \\
+\hline
+LEDR[7] & LEDR7 & D14 & Bit 7 do resultado, peso \(128\). \\
+\hline
+LEDR[6] & LEDR6 & E14 & Bit 6 do resultado, peso \(64\). \\
+\hline
+LEDR[5] & LEDR5 & C13 & Bit 5 do resultado, peso \(32\). \\
+\hline
+LEDR[4] & LEDR4 & D13 & Bit 4 do resultado, peso \(16\). \\
+\hline
+LEDR[3] & LEDR3 & B10 & Bit 3 do resultado, peso \(8\). \\
+\hline
+LEDR[2] & LEDR2 & A10 & Bit 2 do resultado, peso \(4\). \\
+\hline
+LEDR[1] & LEDR1 & A9 & Bit 1 do resultado, peso \(2\). \\
+\hline
+LEDR[0] & LEDR0 & A8 & Bit 0 do resultado, peso \(1\). \\
+\hline
+HEX0[7:0] & HEX0 & Ver abaixo & Algarismo das unidades. \\
+\hline
+HEX1[7:0] & HEX1 & Ver abaixo & Algarismo das dezenas. \\
+\hline
+HEX2[7:0] & HEX2 & Ver abaixo & Algarismo das centenas. \\
+\hline
+HEX3[7:0] & HEX3 & Ver abaixo & Mostra o sinal menos para resultados negativos. \\
+\hline
+\end{longtable}
+\normalsize
+
+\noindent
+\textbf{Pinos físicos dos displays.} Em cada sequência, os pinos correspondem,
+pela ordem, a \texttt{HEXx[0]}, \texttt{HEXx[1]}, \ldots, \texttt{HEXx[7]}.
+Os bits representam os segmentos \(a,b,c,d,e,f,g,dp\), respetivamente.
+
+\small
+\begin{tabular}{|l|p{12cm}|}
+\hline
+\textbf{Display} & \textbf{Pinos físicos na ordem dos bits [0] a [7]} \\
+\hline
+HEX0 & C14, E15, C15, C16, E16, D17, C17, D15 \\
+\hline
+HEX1 & C18, D18, E18, B16, A17, A18, B17, A16 \\
+\hline
+HEX2 & B20, A20, B19, A21, B21, C22, B22, A19 \\
+\hline
+HEX3 & F21, E22, E21, C19, C20, D19, E17, D22 \\
+\hline
+\end{tabular}
+\normalsize
+
+\vspace{2mm}
+\noindent
+\textbf{Exemplo:} \(3 = 00011\). Para \(M=3\), liga SW1 e SW0. Para \(m=-2\),
+usa \(11110\): liga SW9, SW8, SW7 e SW6; desliga SW5. O resultado decimal
+\(-6\) aparece como sinal menos em HEX3 e \(006\) em HEX2, HEX1 e HEX0.
+Durante um cálculo, os HEX ficam apagados; os LEDs mantêm o último resultado
+até o novo estar pronto.
+
+\end{document}
